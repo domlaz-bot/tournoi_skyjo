@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tournoi Skyjo - Bâton Sol'air</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Nunito', 'sans-serif'], },
+                    colors: {
+                        skyjo: { blue: '#3b82f6', green: '#22c55e', yellow: '#eab308', red: '#ef4444', purple: '#a855f7' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; }
+        .sticky-col { position: sticky; left: 0; background-color: white; z-index: 10; box-shadow: 2px 0 5px rgba(0,0,0,0.05); }
+        input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+        .tab-active { background-color: #1e293b; color: white; transform: scale(1.05); z-index: 10; position: relative;}
+        .tab-inactive { background-color: #cbd5e1; color: #475569; }
+        .tab-inactive:hover { background-color: #94a3b8; color: white; }
+        .table-section:nth-child(even) { background-color: #f8fafc; }
+        .table-section:nth-child(odd) { background-color: #ffffff; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <header class="relative bg-gradient-to-r from-skyjo-blue via-skyjo-green to-skyjo-yellow p-6 shadow-lg border-b-8 border-skyjo-red text-white text-center">
+        <div id="connection-status" class="absolute top-4 right-4 bg-gray-900 bg-opacity-50 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-500" id="status-dot"></span>
+            <span id="status-text">Initialisation...</span>
+        </div>
+        <h1 class="text-3xl md:text-4xl font-black uppercase tracking-wider drop-shadow-md">🎲 Tournoi Skyjo 🎲</h1>
+        <p class="text-lg md:text-xl font-bold mt-2 drop-shadow-md">Association Bâton Sol'air</p>
+    </header>
+
+    <main class="flex-grow container mx-auto p-2 md:p-4 max-w-5xl mt-4">
+        
+        <nav class="flex flex-wrap justify-center gap-1 md:gap-2 mb-0" id="tabs-container">
+            <button onclick="window.switchTab('tour0')" id="tab-tour0" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-active border-t-4 border-skyjo-blue">🟢 Tour 1</button>
+            <button onclick="window.switchTab('tour1')" id="tab-tour1" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-inactive border-t-4 border-skyjo-yellow">🟡 Tour 2</button>
+            <button onclick="window.switchTab('tour2')" id="tab-tour2" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-inactive border-t-4 border-skyjo-red">🔴 Tour 3</button>
+            <button onclick="window.switchTab('ranking')" id="tab-ranking" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-inactive border-t-4 border-skyjo-purple">🏆 Classement</button>
+        </nav>
+
+        <div id="input-views" class="bg-white rounded-xl rounded-tl-none shadow-xl border border-gray-200 overflow-hidden">
+            <div class="p-10 text-center text-gray-400 italic">Chargement des données...</div>
+        </div>
+
+        <div id="ranking-view" class="hidden bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden p-4 md:p-6">
+            <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+                <h2 class="text-2xl md:text-3xl font-black text-skyjo-purple">Classement Final (Direct)</h2>
+                <button onclick="window.resetData()" class="text-xs bg-red-100 text-red-600 px-3 py-2 rounded-lg hover:bg-red-200 font-bold transition flex items-center gap-2">
+                    <span>⚠️ Réinitialiser le tournoi</span>
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-800 text-white">
+                            <th class="p-4 font-bold text-center w-16 rounded-tl-lg">Pos.</th>
+                            <th class="p-4 font-bold">Joueur</th>
+                            <th class="p-4 font-bold text-center">T1</th>
+                            <th class="p-4 font-bold text-center">T2</th>
+                            <th class="p-4 font-bold text-center">T3</th>
+                            <th class="p-4 font-bold text-center text-xl text-yellow-300 rounded-tr-lg">TOTAL</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="text-center p-6 text-gray-500 text-sm mt-auto font-bold">
+        &copy; 2026 - Bâton Sol'air - Suivi de Tournoi Skyjo (Sauvegarde Locale)
+    </footer>
+
+    <script>
+        const NUM_PLAYERS = 36;
+        const NUM_ROUNDS = 3;
+        const MATCHES_PER_ROUND = 4;
+        const LOCAL_STORAGE_KEY = 'skyjo_tourney_data';
+        
+        const ROTATIONS = [
+            [[0,1,2,3], [4,5,6,7], [8,9,10,11], [12,13,14,15], [16,17,18,19], [20,21,22,23], [24,25,26,27], [28,29,30,31], [32,33,34,35]],
+            [[0,33,30,27], [4,1,34,31], [8,5,2,35], [12,9,6,3], [16,13,10,7], [20,17,14,11], [24,21,18,15], [28,25,22,19], [32,29,26,23]],
+            [[0,29,22,15], [4,33,26,19], [8,1,30,23], [12,5,34,27], [16,9,2,31], [20,13,6,35], [24,17,10,3], [28,21,14,7], [32,25,18,11]]
+        ];
+
+        let players = [];
+        let currentTab = 'tour0';
+
+        function updateStatus(text, ok) {
+            const dot = document.getElementById('status-dot');
+            const label = document.getElementById('status-text');
+            label.innerText = text;
+            dot.className = `w-2 h-2 rounded-full ${ok ? 'bg-green-500' : 'bg-red-500'}`;
+        }
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (saved) {
+                    let loadedPlayers = JSON.parse(saved);
+                    
+                    // Sécurité : s'assurer qu'on a bien 36 joueurs
+                    while(loadedPlayers.length < NUM_PLAYERS) {
+                        loadedPlayers.push({
+                            id: loadedPlayers.length,
+                            name: `Joueur ${loadedPlayers.length + 1}`,
+                            scores: [[null, null, null, null], [null, null, null, null], [null, null, null, null]]
+                        });
+                    }
+                    
+                    players = loadedPlayers.map(p => {
+                        const safeScores = (p.scores && p.scores.length === 3) ? p.scores : [[null, null, null, null], [null, null, null, null], [null, null, null, null]];
+                        return { id: p.id, name: p.name || `Joueur ${p.id + 1}`, scores: safeScores };
+                    });
+                } else {
+                    initDefaultData();
+                }
+                updateStatus("Sauvegarde locale", true);
+                renderView();
+            } catch (err) {
+                console.error("Erreur locale :", err);
+                initDefaultData();
+                updateStatus("Erreur locale", false);
+            }
+        }
+
+        function initDefaultData() {
+            players = Array.from({ length: NUM_PLAYERS }, (_, i) => ({
+                id: i, 
+                name: `Joueur ${i + 1}`,
+                scores: [[null, null, null, null], [null, null, null, null], [null, null, null, null]]
+            }));
+            window.saveData();
+            renderView();
+        }
+
+        window.saveData = function() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(players));
+            } catch (e) {
+                console.error("Save error:", e);
+                updateStatus("Erreur sauvegarde", false);
+            }
+        };
+
+        window.updateScore = function(pIdx, rIdx, mIdx, value) {
+            const val = value === "" ? null : parseInt(value, 10);
+            players[pIdx].scores[rIdx][mIdx] = val;
+            window.saveData();
+            renderView(); // <-- Permet de recalculer les totaux en direct
+        };
+
+        window.updateName = function(pIdx, newName) {
+            players[pIdx].name = newName || `Joueur ${pIdx + 1}`;
+            window.saveData();
+            renderView(); // <-- Met à jour le nom sur toutes les tables
+        };
+
+        window.resetData = function() {
+            const msg = "⚠️ Voulez-vous vraiment effacer TOUS les scores du tournoi ?\nCette action est irréversible pour tous les participants.";
+            if(confirm(msg)) {
+                // On encadre avec try/catch pour éviter le blocage du script dans les navigateurs stricts
+                try {
+                    localStorage.removeItem(LOCAL_STORAGE_KEY);
+                } catch(e) {
+                    console.warn("Erreur de nettoyage du stockage :", e);
+                }
+                
+                // On recrée les données par défaut
+                initDefaultData();
+                
+                // On bascule visuellement sur l'onglet du Tour 1
+                window.switchTab('tour0');
+            }
+        };
+
+        function getRoundTotal(player, rIdx) {
+            let sum = 0, played = false;
+            player.scores[rIdx].forEach(s => {
+                if(s !== null) { sum += s; played = true; }
+            });
+            return played ? sum : 0;
+        }
+
+        function getGlobalTotal(player) {
+            return getRoundTotal(player, 0) + getRoundTotal(player, 1) + getRoundTotal(player, 2);
+        }
+
+        function renderView() {
+            if (currentTab === 'ranking') {
+                renderRanking();
+            } else {
+                renderRound(parseInt(currentTab.replace('tour', '')));
+            }
+        }
+
+        function renderRound(r) {
+            const container = document.getElementById('input-views');
+            container.classList.remove('hidden');
+            document.getElementById('ranking-view').classList.add('hidden');
+
+            const activeId = document.activeElement?.id;
+            
+            const tourColors = ['text-skyjo-blue', 'text-skyjo-yellow', 'text-skyjo-red'];
+            const bgHeaderColors = ['bg-blue-50', 'bg-yellow-50', 'bg-red-50'];
+            const borderColors = ['border-skyjo-blue', 'border-skyjo-yellow', 'border-skyjo-red'];
+
+            let html = `
+                <div class="p-4 ${bgHeaderColors[r]} border-b-2 ${borderColors[r]} font-black text-xl md:text-2xl ${tourColors[r]} flex justify-center items-center">
+                    <span>Saisie des scores - Tour ${r + 1}</span>
+                </div>
+            `;
+
+            ROTATIONS[r].forEach((tablePlayers, tableIndex) => {
+                html += `
+                <div class="table-section border-b-4 border-gray-200">
+                    <div class="px-4 py-2 bg-gray-800 text-white font-bold text-sm md:text-lg flex justify-between">
+                        <span>🎲 TABLE ${tableIndex + 1}</span>
+                        <span class="text-xs opacity-60 self-center">Rotation ${r+1}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[500px]">
+                            <thead class="bg-gray-50 border-b border-gray-300">
+                                <tr>
+                                    <th class="p-3 sticky-col w-48 text-gray-500 font-bold uppercase text-[10px] md:text-xs">Joueur</th>
+                                    <th class="p-1 md:p-3 text-center text-gray-500 font-bold text-xs">M1</th>
+                                    <th class="p-1 md:p-3 text-center text-gray-500 font-bold text-xs">M2</th>
+                                    <th class="p-1 md:p-3 text-center text-gray-500 font-bold text-xs">M3</th>
+                                    <th class="p-1 md:p-3 text-center text-gray-500 font-bold text-xs">M4</th>
+                                    <th class="p-1 md:p-3 text-center text-gray-800 font-black text-xs">TOTAL T${r+1}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                tablePlayers.forEach((pIdx) => {
+                    const player = players[pIdx];
+                    html += `
+                        <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                            <td class="p-2 sticky-col flex items-center gap-2">
+                                <span class="text-[10px] font-bold text-gray-400 w-6 text-right">J${pIdx + 1}</span>
+                                <input type="text" value="${player.name || ''}" id="name-${pIdx}-${r}"
+                                    onchange="window.updateName(${pIdx}, this.value)"
+                                    class="w-full bg-transparent border-b border-transparent focus:border-skyjo-blue focus:outline-none font-bold text-sm md:text-base text-gray-800 py-1">
+                            </td>
+                    `;
+                    for (let m = 0; m < MATCHES_PER_ROUND; m++) {
+                        const val = player.scores[r][m] !== null ? player.scores[r][m] : '';
+                        html += `
+                            <td class="p-1 md:p-2 text-center">
+                                <input type="number" value="${val}" id="score-${pIdx}-${r}-${m}"
+                                    onchange="window.updateScore(${pIdx}, ${r}, ${m}, this.value)"
+                                    class="w-12 md:w-16 h-8 md:h-10 text-center bg-white border border-gray-200 rounded focus:ring-2 focus:ring-skyjo-blue focus:outline-none font-mono text-sm md:text-lg">
+                            </td>
+                        `;
+                    }
+                    html += `<td class="p-2 text-center font-black text-base md:text-xl text-gray-800 bg-gray-50/50">${getRoundTotal(player, r)}</td></tr>`;
+                });
+                html += `</tbody></table></div></div>`;
+            });
+            
+            container.innerHTML = html;
+            if(activeId) {
+                const el = document.getElementById(activeId);
+                if(el) el.focus();
+            }
+        }
+
+        function renderRanking() {
+            document.getElementById('input-views').classList.add('hidden');
+            const rankingView = document.getElementById('ranking-view');
+            rankingView.classList.remove('hidden');
+            
+            const tbody = document.getElementById('ranking-body');
+            let ranked = players.map(p => ({
+                ...p, 
+                total: getGlobalTotal(p), 
+                t1: getRoundTotal(p, 0), 
+                t2: getRoundTotal(p, 1), 
+                t3: getRoundTotal(p, 2)
+            })).sort((a, b) => a.total - b.total);
+
+            let html = '';
+            ranked.forEach((p, index) => {
+                let medal = index + 1, rowClass = "border-b border-gray-100", textClass = "text-gray-800";
+                if (index === 0) { medal = '🥇'; rowClass = "bg-yellow-50 border-yellow-200"; textClass = "text-yellow-800 font-black"; }
+                else if (index === 1) { medal = '🥈'; rowClass = "bg-slate-50 border-slate-200"; textClass = "text-slate-800 font-bold"; }
+                else if (index === 2) { medal = '🥉'; rowClass = "bg-orange-50 border-orange-200"; textClass = "text-orange-900 font-bold"; }
+
+                html += `
+                    <tr class="${rowClass} hover:bg-white transition">
+                        <td class="p-3 text-center text-xl md:text-2xl font-bold">${medal}</td>
+                        <td class="p-3 text-base md:text-lg font-bold ${textClass}"><span class="text-[10px] font-normal text-gray-400 mr-2">#${p.id + 1}</span>${p.name}</td>
+                        <td class="p-3 text-center text-gray-500 font-mono">${p.t1}</td>
+                        <td class="p-3 text-center text-gray-500 font-mono">${p.t2}</td>
+                        <td class="p-3 text-center text-gray-500 font-mono">${p.t3}</td>
+                        <td class="p-3 text-center font-black text-2xl md:text-3xl ${textClass}">${p.total}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        window.switchTab = function(tabId) {
+            currentTab = tabId;
+            ['tab-tour0', 'tab-tour1', 'tab-tour2', 'tab-ranking'].forEach(t => {
+                const el = document.getElementById(t);
+                el.classList.remove('tab-active');
+                el.classList.add('tab-inactive');
+            });
+            document.getElementById(`tab-${tabId}`).classList.replace('tab-inactive', 'tab-active');
+            renderView();
+        };
+
+        loadData();
+    </script>
+</body>
+</html>
