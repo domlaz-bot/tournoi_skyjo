@@ -4,8 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tournoi Skyjo - Bâton Sol'air</title>
+    
+    <!-- Script Tailwind CSS officiel pour fonctionnement autonome -->
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Police Nunito -->
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    
     <script>
         tailwind.config = {
             theme: {
@@ -18,12 +23,13 @@
             }
         }
     </script>
+    
     <style>
         body { background-color: #f8fafc; }
         .sticky-col { position: sticky; left: 0; background-color: white; z-index: 10; box-shadow: 2px 0 5px rgba(0,0,0,0.05); }
         input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         input[type="number"] { -moz-appearance: textfield; }
-        .tab-active { background-color: #1e293b; color: white; transform: scale(1.05); z-index: 10; position: relative;}
+        .tab-active { background-color: #1e293b; color: white; transform: scale(1.05); z-index: 20; position: relative;}
         .tab-inactive { background-color: #cbd5e1; color: #475569; }
         .tab-inactive:hover { background-color: #94a3b8; color: white; }
         .table-section:nth-child(even) { background-color: #f8fafc; }
@@ -34,8 +40,8 @@
 
     <header class="relative bg-gradient-to-r from-skyjo-blue via-skyjo-green to-skyjo-yellow p-6 shadow-lg border-b-8 border-skyjo-red text-white text-center">
         <div id="connection-status" class="absolute top-4 right-4 bg-gray-900 bg-opacity-50 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-red-500" id="status-dot"></span>
-            <span id="status-text">Initialisation...</span>
+            <span class="w-2 h-2 rounded-full bg-green-500" id="status-dot"></span>
+            <span id="status-text">Chargement...</span>
         </div>
         <h1 class="text-3xl md:text-4xl font-black uppercase tracking-wider drop-shadow-md">🎲 Tournoi Skyjo 🎲</h1>
         <p class="text-lg md:text-xl font-bold mt-2 drop-shadow-md">Association Bâton Sol'air</p>
@@ -44,14 +50,16 @@
     <main class="flex-grow container mx-auto p-2 md:p-4 max-w-5xl mt-4">
         
         <nav class="flex flex-wrap justify-center gap-1 md:gap-2 mb-0" id="tabs-container">
-            <button onclick="window.switchTab('tour0')" id="tab-tour0" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-active border-t-4 border-skyjo-blue">🟢 Tour 1</button>
+            <button onclick="window.switchTab('repartition')" id="tab-repartition" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-active border-t-4 border-gray-400">📋 Répartition</button>
+            <button onclick="window.switchTab('players')" id="tab-players" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-inactive border-t-4 border-skyjo-green">👥 Joueurs</button>
+            <button onclick="window.switchTab('tour0')" id="tab-tour0" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-inactive border-t-4 border-skyjo-blue">🟢 Tour 1</button>
             <button onclick="window.switchTab('tour1')" id="tab-tour1" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-inactive border-t-4 border-skyjo-yellow">🟡 Tour 2</button>
             <button onclick="window.switchTab('tour2')" id="tab-tour2" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-inactive border-t-4 border-skyjo-red">🔴 Tour 3</button>
             <button onclick="window.switchTab('ranking')" id="tab-ranking" class="px-4 md:px-6 py-3 rounded-t-xl font-bold text-base md:text-lg transition-all shadow-md tab-inactive border-t-4 border-skyjo-purple">🏆 Classement</button>
         </nav>
 
+        <!-- Les vues sont générées dynamiquement par le JavaScript ci-dessous -->
         <div id="input-views" class="bg-white rounded-xl rounded-tl-none shadow-xl border border-gray-200 overflow-hidden">
-            <div class="p-10 text-center text-gray-400 italic">Chargement des données...</div>
         </div>
 
         <div id="ranking-view" class="hidden bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden p-4 md:p-6">
@@ -79,26 +87,77 @@
             </div>
         </div>
 
+        <div id="repartition-view" class="hidden bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden p-4 md:p-6">
+            <h2 class="text-2xl md:text-3xl font-black text-gray-700 mb-6 text-center">Répartition des tables par tour</h2>
+            <div id="repartition-content" class="flex flex-col gap-6">
+            </div>
+        </div>
+
+        <div id="players-view" class="hidden bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden p-4 md:p-6">
+            <h2 class="text-2xl md:text-3xl font-black text-skyjo-green mb-6 text-center">Liste des 40 Joueurs</h2>
+            <div id="players-content" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            </div>
+        </div>
+
     </main>
 
     <footer class="text-center p-6 text-gray-500 text-sm mt-auto font-bold">
-        &copy; 2026 - Bâton Sol'air - Suivi de Tournoi Skyjo (Sauvegarde Locale)
+        © 2026 - Bâton Sol'air - Suivi de Tournoi Skyjo (Sauvegarde Locale) - Version 40 Joueurs
     </footer>
 
     <script>
-        const NUM_PLAYERS = 36;
+        // --- PARAMÈTRES DU TOURNOI ---
+        const NUM_PLAYERS = 40; // Passage à 40 joueurs
         const NUM_ROUNDS = 3;
         const MATCHES_PER_ROUND = 4;
         const LOCAL_STORAGE_KEY = 'skyjo_tourney_data';
         
+        // --- MATRICES DE ROTATION ---
+        // Les indices vont de 0 à 39 correspondant aux Joueurs 1 à 40
         const ROTATIONS = [
-            [[0,1,2,3], [4,5,6,7], [8,9,10,11], [12,13,14,15], [16,17,18,19], [20,21,22,23], [24,25,26,27], [28,29,30,31], [32,33,34,35]],
-            [[0,33,30,27], [4,1,34,31], [8,5,2,35], [12,9,6,3], [16,13,10,7], [20,17,14,11], [24,21,18,15], [28,25,22,19], [32,29,26,23]],
-            [[0,29,22,15], [4,33,26,19], [8,1,30,23], [12,5,34,27], [16,9,2,31], [20,13,6,35], [24,17,10,3], [28,21,14,7], [32,25,18,11]]
+            // Tour 1 : Placement de départ (Table 1 à 10)
+            [
+                [0, 1, 2, 3],       // Table 1
+                [4, 5, 6, 7],       // Table 2
+                [8, 9, 10, 11],     // Table 3
+                [12, 13, 14, 15],   // Table 4
+                [16, 17, 18, 19],   // Table 5
+                [20, 21, 22, 23],   // Table 6
+                [24, 25, 26, 27],   // Table 7
+                [28, 29, 30, 31],   // Table 8
+                [32, 33, 34, 35],   // Table 9
+                [36, 37, 38, 39]    // Table 10
+            ],
+            // Tour 2 : Premier brassage
+            [
+                [0, 5, 10, 15],     // Table 1 : J1, J6, J11, J16
+                [4, 9, 14, 19],     // Table 2 : J5, J10, J15, J20
+                [8, 13, 18, 23],    // Table 3 : J9, J14, J19, J24
+                [12, 17, 22, 27],   // Table 4 : J13, J18, J23, J28
+                [16, 21, 26, 31],   // Table 5 : J17, J22, J27, J32
+                [20, 25, 30, 35],   // Table 6 : J21, J26, J31, J36
+                [24, 29, 34, 39],   // Table 7 : J25, J30, J35, J40
+                [28, 33, 38, 3],    // Table 8 : J29, J34, J39, J4
+                [32, 37, 2, 7],     // Table 9 : J33, J38, J3, J8
+                [36, 1, 6, 11]      // Table 10: J37, J2, J7, J12
+            ],
+            // Tour 3 : Dernier brassage
+            [
+                [0, 9, 18, 27],     // Table 1 : J1, J10, J19, J28
+                [4, 13, 22, 31],    // Table 2 : J5, J14, J23, J32
+                [8, 17, 26, 35],    // Table 3 : J9, J18, J27, J36
+                [12, 21, 30, 39],   // Table 4 : J13, J22, J31, J40
+                [16, 25, 34, 3],    // Table 5 : J17, J26, J35, J4
+                [20, 29, 38, 7],    // Table 6 : J21, J30, J39, J8
+                [24, 33, 2, 11],    // Table 7 : J25, J34, J3, J12
+                [28, 37, 6, 15],    // Table 8 : J29, J38, J7, J16
+                [32, 1, 10, 19],    // Table 9 : J33, J2, J11, J20
+                [36, 5, 14, 23]     // Table 10: J37, J6, J15, J24
+            ]
         ];
 
         let players = [];
-        let currentTab = 'tour0';
+        let currentTab = 'repartition';
 
         function updateStatus(text, ok) {
             const dot = document.getElementById('status-dot');
@@ -113,7 +172,8 @@
                 if (saved) {
                     let loadedPlayers = JSON.parse(saved);
                     
-                    // Sécurité : s'assurer qu'on a bien 36 joueurs
+                    // Sécurité : s'assurer qu'on a bien nos 40 joueurs
+                    // (Si l'ancienne sauvegarde n'avait que 36 joueurs, ils sont ajoutés ici)
                     while(loadedPlayers.length < NUM_PLAYERS) {
                         loadedPlayers.push({
                             id: loadedPlayers.length,
@@ -173,18 +233,14 @@
         window.resetData = function() {
             const msg = "⚠️ Voulez-vous vraiment effacer TOUS les scores du tournoi ?\nCette action est irréversible pour tous les participants.";
             if(confirm(msg)) {
-                // On encadre avec try/catch pour éviter le blocage du script dans les navigateurs stricts
                 try {
                     localStorage.removeItem(LOCAL_STORAGE_KEY);
                 } catch(e) {
                     console.warn("Erreur de nettoyage du stockage :", e);
                 }
                 
-                // On recrée les données par défaut
                 initDefaultData();
-                
-                // On bascule visuellement sur l'onglet du Tour 1
-                window.switchTab('tour0');
+                window.switchTab('repartition');
             }
         };
 
@@ -200,18 +256,50 @@
             return getRoundTotal(player, 0) + getRoundTotal(player, 1) + getRoundTotal(player, 2);
         }
 
+        function hideAllViews() {
+            document.getElementById('input-views').classList.add('hidden');
+            document.getElementById('ranking-view').classList.add('hidden');
+            document.getElementById('repartition-view').classList.add('hidden');
+            document.getElementById('players-view').classList.add('hidden');
+        }
+
         function renderView() {
+            hideAllViews();
             if (currentTab === 'ranking') {
                 renderRanking();
+            } else if (currentTab === 'repartition') {
+                renderRepartition();
+            } else if (currentTab === 'players') {
+                renderPlayers();
             } else {
                 renderRound(parseInt(currentTab.replace('tour', '')));
             }
         }
 
+        function renderPlayers() {
+            const playersView = document.getElementById('players-view');
+            playersView.classList.remove('hidden');
+
+            const container = document.getElementById('players-content');
+            let html = '';
+            
+            players.forEach((p, idx) => {
+                html += `
+                    <div class="flex items-center gap-2 p-2 border border-gray-200 rounded-lg bg-gray-50 hover:bg-white transition shadow-sm">
+                        <span class="text-xs font-bold text-gray-400 w-8 text-right">J${idx + 1}</span>
+                        <input type="text" value="${p.name}" id="player-name-${idx}"
+                            onchange="window.updateName(${idx}, this.value)"
+                            class="w-full bg-transparent border-b border-transparent focus:border-skyjo-green focus:outline-none font-bold text-gray-800 py-1">
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
         function renderRound(r) {
             const container = document.getElementById('input-views');
             container.classList.remove('hidden');
-            document.getElementById('ranking-view').classList.add('hidden');
 
             const activeId = document.activeElement?.id;
             
@@ -274,14 +362,21 @@
             });
             
             container.innerHTML = html;
+            
+            // Restaure le focus pour ne pas interrompre la saisie de l'utilisateur
             if(activeId) {
                 const el = document.getElementById(activeId);
-                if(el) el.focus();
+                if(el) {
+                    el.focus();
+                    if(el.type === 'text' || el.type === 'number') {
+                        const val = el.value;
+                        el.value = ''; el.value = val;
+                    }
+                }
             }
         }
 
         function renderRanking() {
-            document.getElementById('input-views').classList.add('hidden');
             const rankingView = document.getElementById('ranking-view');
             rankingView.classList.remove('hidden');
             
@@ -315,17 +410,64 @@
             tbody.innerHTML = html;
         }
 
+        function renderRepartition() {
+            const repartitionView = document.getElementById('repartition-view');
+            repartitionView.classList.remove('hidden');
+            
+            const container = document.getElementById('repartition-content');
+            let html = '';
+            
+            const roundColors = [
+                { text: 'text-skyjo-blue', bg: 'bg-blue-50', border: 'border-skyjo-blue', title: '🟢 Tour 1' },
+                { text: 'text-skyjo-yellow', bg: 'bg-yellow-50', border: 'border-skyjo-yellow', title: '🟡 Tour 2' },
+                { text: 'text-skyjo-red', bg: 'bg-red-50', border: 'border-skyjo-red', title: '🔴 Tour 3' }
+            ];
+
+            ROTATIONS.forEach((round, rIdx) => {
+                const colors = roundColors[rIdx];
+                html += `<div class="rounded-xl border-2 ${colors.border} overflow-hidden shadow-sm">
+                    <div class="${colors.bg} ${colors.text} font-black text-xl p-3 border-b-2 ${colors.border} text-center">
+                        ${colors.title}
+                    </div>
+                    <div class="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">`;
+                
+                round.forEach((table, tIdx) => {
+                    html += `<div class="bg-gray-50 border border-gray-200 rounded-lg p-3 shadow-sm hover:shadow-md transition">
+                        <div class="font-bold text-gray-700 border-b border-gray-300 pb-1 mb-2 text-sm text-center">Table ${tIdx + 1}</div>
+                        <ul class="text-sm space-y-1">`;
+                    table.forEach(pIdx => {
+                        const p = players[pIdx];
+                        html += `<li class="flex items-center gap-2">
+                            <span class="text-[10px] text-gray-400 font-bold w-5 text-right">J${pIdx+1}</span> 
+                            <span class="truncate font-semibold text-gray-800">${p.name}</span>
+                        </li>`;
+                    });
+                    html += `</ul></div>`;
+                });
+                
+                html += `</div></div>`;
+            });
+            
+            container.innerHTML = html;
+        }
+
         window.switchTab = function(tabId) {
             currentTab = tabId;
-            ['tab-tour0', 'tab-tour1', 'tab-tour2', 'tab-ranking'].forEach(t => {
+            ['tab-tour0', 'tab-tour1', 'tab-tour2', 'tab-ranking', 'tab-repartition', 'tab-players'].forEach(t => {
                 const el = document.getElementById(t);
-                el.classList.remove('tab-active');
-                el.classList.add('tab-inactive');
+                if(el) {
+                    el.classList.remove('tab-active');
+                    el.classList.add('tab-inactive');
+                }
             });
-            document.getElementById(`tab-${tabId}`).classList.replace('tab-inactive', 'tab-active');
+            const activeTab = document.getElementById(`tab-${tabId}`);
+            if(activeTab) {
+                activeTab.classList.replace('tab-inactive', 'tab-active');
+            }
             renderView();
         };
 
+        // Lancement au chargement de la page
         loadData();
     </script>
 </body>
